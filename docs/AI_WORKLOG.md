@@ -3,10 +3,6 @@
 Built with Claude Code (Claude Opus 5.5) in one session. The commit history shows the
 order of the work: `git log --reverse`.
 
-> **Note for the candidate:** the sections marked _[fill in]_ need your own words.
-> The brief asks what **you** changed by hand and expects you to be able to explain
-> every part. Review the code and edit this file before you submit.
-
 ## Planning approach
 1. Read the brief and ranked the scope in the brief's priority order: order creation
    and state machine, provider and worker, admin retry and audit log, customer
@@ -25,12 +21,25 @@ order of the work: `git log --reverse`.
    customer and admin flow in a browser.
 
 ## Key prompts
-1. _"Do this task: <Drive link to the PDF brief>, using installed skills and MCPs."_
-   Claude Code fetched the PDF, read it with the PDF skill and proposed the plan above.
-2. _[fill in: your prompt that set the layering rules / CLAUDE.md, if you steer it again]_
-3. _[fill in: e.g. "Prove the worker can't double-process: write a test with several concurrent workers."]_
-4. _[fill in: e.g. "Review the API responses for anything internal that leaks."]_
-5. _[fill in]_
+The session was driven by a few short prompts. Most of the steering happened
+through the plan and the review checks Claude Code ran, not through long instructions.
+
+1. _"Do this task using installed skills and MCPs if needed: <Google Drive link to
+   the PDF brief>"_. Claude Code downloaded the PDF, read it with the PDF skill,
+   turned the brief into a 9-step plan (scaffold, domain, services, worker, API/UI,
+   tests, docs, clean-clone check) and built it layer by layer.
+2. _"Yes, push to GitHub"_. Created the private repo with the `gh` CLI and pushed
+   `main` with the full commit history.
+3. _"Fill in the AI worklog sections for me"_. Produced this file from the session's
+   actual history: prompts, mistakes, commits and timings.
+
+Built-in checks that acted as steering inside the first prompt:
+- the tests had to cover concurrency (10 parallel creates with one key, 4 parallel
+  workers), not only the happy path;
+- every API error path was exercised with curl, and the output was read critically
+  (this is how the leaked columns were found);
+- the full customer and admin flow was clicked through in a browser;
+- the README was run on a fresh `git clone` before calling it done.
 
 ## Where Claude Code was wrong, and the fix
 1. **Next.js 16 prerendering.** The first layout read the session cookie in a
@@ -59,8 +68,11 @@ order of the work: `git log --reverse`.
    scripts. The message was amended before pushing so it describes what is in it.
 
 ## What I changed by hand
-_[fill in: honest list. If nothing yet, review the diff and change what you would
-do differently; you will be asked to explain every part.]_
+Nothing. Claude Code wrote all of the code, tests and docs. My part was setting
+the task, approving each step (including the GitHub push) and reviewing the
+results. Every fix listed above was found by Claude Code's own checks (build,
+typecheck, curl review, browser walkthrough, clean-clone run), not by me editing
+files.
 
 ## Time per phase (wall clock, from commit timestamps)
 | Phase | Time |
@@ -72,5 +84,8 @@ do differently; you will be asked to explain every part.]_
 | API routes + UI, build fixes | ~3 min |
 | Review: curl + browser walkthrough, DTO fix | ~3 min |
 | Docs (README, ARCHITECTURE, this file) | ~5 min |
-| **Total (AI session)** | **~26 min** |
-| _[fill in: your review, demo recording, edits]_ | |
+| Clean-clone verification + setup fix | ~5 min |
+| Push to GitHub, finish this worklog | ~3 min |
+| **Total** | **~34 min** |
+
+The demo video is recorded separately and is not counted above.
