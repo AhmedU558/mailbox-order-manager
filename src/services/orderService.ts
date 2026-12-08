@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Prisma, type Order } from "@prisma/client";
-import { AppError, forbidden, notFound } from "@/domain/errors";
+import { AppError, forbidden, notFound, validationError } from "@/domain/errors";
 import {
   createOrderSchema,
   idempotencyKeySchema,
@@ -54,7 +54,11 @@ export const orderService = {
   async createOrder(user: SessionUser, rawInput: unknown, rawKey: unknown): Promise<CreateOrderResult> {
     if (user.role !== "CUSTOMER") throw forbidden("Only customers can place orders");
     const input = createOrderSchema.parse(rawInput);
-    const idempotencyKey = idempotencyKeySchema.parse(rawKey);
+    const key = idempotencyKeySchema.safeParse(rawKey);
+    if (!key.success) {
+      throw validationError("Request is invalid", [{ path: "Idempotency-Key", message: key.error.issues[0].message }]);
+    }
+    const idempotencyKey = key.data;
     const hash = requestHash(input);
 
     const existing = await orderRepository.findByIdempotencyKey(prisma, user.id, idempotencyKey);
