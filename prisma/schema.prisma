@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum Provider {
+  GOOGLE
+  MICROSOFT
+}
+
+enum OrderStatus {
+  PENDING
+  PROVISIONING
+  ACTIVE
+  FAILED
+}
+
+enum MailboxStatus {
+  PENDING
+  ACTIVE
+  FAILED
+}
+
+enum ActorType {
+  USER
+  WORKER
+  SYSTEM
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  orders       Order[]
+
+  @@map("users")
+}
+
+model Order {
+  id             String      @id @default(uuid())
+  customerId     String
+  customer       User        @relation(fields: [customerId], references: [id])
+  domain         String
+  provider       Provider
+  mailboxCount   Int
+  status         OrderStatus @default(PENDING)
+  /// Client-supplied key; (customerId, idempotencyKey) is unique so a replayed request returns the same order.
+  idempotencyKey String
+  /// SHA-256 of the normalized request body; detects a key being reused with a different payload.
+  requestHash    String
+  attempts       Int         @default(0)
+  lastError      String?
+  /// Worker lease: set when a worker claims the order, refreshed as it works, cleared on retry.
+  lockedBy       String?
+  lockedAt       DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  mailboxes      Mailbox[]
+  auditLogs      OrderAuditLog[]
+
+  @@unique([customerId, idempotencyKey])
+  @@index([status, createdAt])
+  @@index([provider, status])
+  @@index([customerId, createdAt])
+  @@map("orders")
+}
+
+model Mailbox {
+  id         String        @id @default(uuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  address    String
+  status     MailboxStatus @default(PENDING)
+  externalId String?
+  error      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@unique([orderId, address])
+  @@map("mailboxes")
+}
+
+model OrderAuditLog {
+  id         String       @id @default(uuid())
+  orderId    String
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// null for the creation entry
+  fromStatus OrderStatus?
+  toStatus   OrderStatus
+  actorType  ActorType
+  actorId    String?
+  reason     String?
+  createdAt  DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+  @@map("order_audit_logs")
+}
