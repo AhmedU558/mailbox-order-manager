@@ -13,9 +13,11 @@ interface FieldError {
 
 export function CreateOrderForm() {
   const router = useRouter();
-  // One key per form instance: double clicks, retries after a network error or a
-  // browser resubmit all reuse it, so the server creates at most one order.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // One key per order attempt: double clicks and retries after a network error reuse it,
+  // so the server creates at most one order. It is replaced only after a confirmed
+  // success. Next 16 keeps this component's state alive across client navigations, so
+  // without the rotation the next order would replay the previous one.
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -26,7 +28,8 @@ export function CreateOrderForm() {
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
-        const form = new FormData(e.currentTarget);
+        const formEl = e.currentTarget;
+        const form = new FormData(formEl);
         setBusy(true);
         setError(null);
         setFieldErrors({});
@@ -40,6 +43,9 @@ export function CreateOrderForm() {
               mailboxCount: Number(form.get("mailboxCount")),
             }),
           });
+          setIdempotencyKey(crypto.randomUUID());
+          setBusy(false);
+          formEl.reset();
           router.push(`/orders/${order.id}`);
           router.refresh();
         } catch (err) {
