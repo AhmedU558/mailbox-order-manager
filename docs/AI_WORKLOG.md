@@ -49,7 +49,13 @@ order of the work: `git log --reverse`.
    postinstall, and `vitest@5` conflicted with the scaffold's `@types/node@20`. Fix:
    allow-list Prisma's scripts in `package.json#allowScripts` (so a clean clone
    works) and move to `@types/node@24`.
-5. **Commit hygiene.** A commit labelled as tests also held the seed and npm
+5. **README failed on a clean clone.** Building from a fresh `git clone`, as the brief
+   requires, showed that `npm install` did not generate the Prisma client (dozens
+   of TS errors), and that the fixed `container_name` in docker-compose clashed
+   with another checkout. My working copy hid both. Fix: an explicit
+   `postinstall: prisma generate` and no fixed container name. The clean-clone run
+   was then repeated.
+6. **Commit hygiene.** A commit labelled as tests also held the seed and npm
    scripts. The message was amended before pushing so it describes what is in it.
 
 ## What I changed by hand
