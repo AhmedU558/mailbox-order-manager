@@ -32,6 +32,8 @@ through the plan and the review checks Claude Code ran, not through long instruc
    `main` with the full commit history.
 3. _"Fill in the AI worklog sections for me"_. Produced this file from the session's
    actual history: prompts, mistakes, commits and timings.
+4. _"Record the demo video for me"_. A scripted Playwright recording of the real app
+   and a live `npm test` run. It found the form bug in item 6 below.
 
 Built-in checks that acted as steering inside the first prompt:
 - the tests had to cover concurrency (10 parallel creates with one key, 4 parallel
@@ -64,7 +66,14 @@ Built-in checks that acted as steering inside the first prompt:
    with another checkout. My working copy hid both. Fix: an explicit
    `postinstall: prisma generate` and no fixed container name. The clean-clone run
    was then repeated.
-6. **Commit hygiene.** A commit labelled as tests also held the seed and npm
+6. **Reused Idempotency-Key on the second order.** Recording the demo found a real bug.
+   Next 16 keeps a page's client state alive across client-side navigation, so when a
+   customer came back to "New order" the form still had `busy = true` and, worse, the
+   previous order's Idempotency-Key. The next submit would have been treated as a
+   replay of the first order. No test covered it because the tests call the service,
+   not the browser form. Fix: rotate the key and reset the form only after a confirmed
+   success. Retries after an error keep the same key, which is the point of it.
+7. **Commit hygiene.** A commit labelled as tests also held the seed and npm
    scripts. The message was amended before pushing so it describes what is in it.
 
 ## What I changed by hand
@@ -86,6 +95,7 @@ files.
 | Docs (README, ARCHITECTURE, this file) | ~5 min |
 | Clean-clone verification + setup fix | ~5 min |
 | Push to GitHub, finish this worklog | ~3 min |
-| **Total** | **~34 min** |
+| Scripted demo recording (Playwright), form bug fix | ~12 min |
+| **Total** | **~46 min** |
 
-The demo video is recorded separately and is not counted above.
+The demo video was recorded by a Playwright script that drives the real app (captions and cursor added), and the time is counted above.

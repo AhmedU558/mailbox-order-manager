@@ -1,6 +1,8 @@
 # Mailbox Order Manager
 
-> **Demo video (2-3 min):** _TODO: add link_
+> **Demo video (2 min):** [docs/demo.mp4](docs/demo.mp4). Customer creates an order (one success, one failure),
+> admin filters, reads the audit log and retries, then the test suite runs.
+> For a predictable recording the second order ran with the mock failure rate at 100%; the default is 20%.
 
 Internal tool for a company that sells pre-warmed Google Workspace and Microsoft 365
 mailboxes. Customers order mailboxes for a domain. A background worker provisions
