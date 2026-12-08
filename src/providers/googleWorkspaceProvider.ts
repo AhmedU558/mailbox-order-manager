@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { SimulatedProvider } from "./simulatedProvider";
-import type { CreateMailboxRequest } from "./types";
 
 /** Mock of the Google Workspace Admin SDK (users.insert). */
 export class GoogleWorkspaceProvider extends SimulatedProvider {
@@ -10,7 +9,7 @@ export class GoogleWorkspaceProvider extends SimulatedProvider {
     "Google: 503 backendError",
     "Google: domain not verified",
   ];
-  protected externalIdFor(_request: CreateMailboxRequest): string {
+  protected externalIdFor(): string {
     return `gws_${randomUUID().replace(/-/g, "").slice(0, 21)}`;
   }
 }
